@@ -1,0 +1,85 @@
+// prisma/schema.prisma
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Faculty {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  maxWorkload  Int      @default(18)
+  courses      Course[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Batch {
+  id          String   @id @default(cuid())
+  name        String   
+  studentCount Int     
+  courses     Course[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Room {
+  id        String     @id @default(cuid())
+  name      String
+  capacity  Int
+  type      String     @default("LECTURE")
+  timeSlots TimeSlot[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Course {
+  id          String     @id @default(cuid())
+  name        String
+  code        String     // REMOVED @unique HERE
+  credits     Int        
+  facultyId   String?
+  faculty     Faculty?   @relation(fields: [facultyId], references: [id])
+  batchId     String?    
+  batch       Batch?     @relation(fields: [batchId], references: [id])
+  timeSlots   TimeSlot[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // THIS IS THE KEY CHANGE:
+  // Allows the same code across different batches, 
+  // but prevents the same code being added twice to the SAME batch.
+  @@unique([code, batchId]) 
+}
+
+model Timetable {
+  id           String     @id @default(cuid())
+  name         String
+  status       String     @default("DRAFT")
+  fitnessScore Float?
+  slots        TimeSlot[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model TimeSlot {
+  id          String    @id @default(cuid())
+  timetableId String
+  timetable   Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  courseId    String
+  // Added onDelete: Cascade so you can delete courses easily
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade) 
+  roomId      String
+  room        Room      @relation(fields: [roomId], references: [id])
+  day         String    
+  startTime   String    
+  endTime     String    
+  
+  @@index([timetableId])
+}

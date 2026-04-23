@@ -1,65 +1,94 @@
-import Image from "next/image";
+import { prisma } from '@/lib/db';
+import { Users, BookOpen, Building2, Calendar, Users2 } from 'lucide-react';
+import Link from 'next/link';
 
-export default function Home() {
+async function getStats() {
+  const facultyCount = await prisma.faculty.count();
+  const courseCount = await prisma.course.count();
+  const roomCount = await prisma.room.count();
+  const timetableCount = await prisma.timetable.count();
+  const batchCount = await prisma.batch.count(); // Added this
+
+  return { facultyCount, courseCount, roomCount, timetableCount, batchCount };
+}
+
+export default async function Home() {
+  const stats = await getStats();
+
+  const cards = [
+    { name: 'Total Faculty', value: stats.facultyCount, icon: Users, href: '/manage/faculty', color: 'bg-blue-600' },
+    { name: 'Total Batches', value: stats.batchCount, icon: Users2, href: '/batches', color: 'bg-indigo-600' },
+    { name: 'Total Courses', value: stats.courseCount, icon: BookOpen, href: '/manage/courses', color: 'bg-emerald-600' },
+    { name: 'Total Rooms', value: stats.roomCount, icon: Building2, href: '/manage/rooms', color: 'bg-amber-500' },
+    { 
+      name: 'Generated Timetables', 
+      value: stats.timetableCount, 
+      icon: Calendar, 
+      href: '/timetables', // FIXED: Changed /schedules to /timetables
+      color: 'bg-violet-600' 
+    },
+  ];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="space-y-8 p-4">
+      <div className="text-left">
+        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+        <p className="text-gray-500 mt-1">Overview of the Smart Timetable Management System</p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link key={card.name} href={card.href} className="block group">
+              <div className="overflow-hidden rounded-xl bg-white border border-gray-100 shadow-sm transition-all hover:shadow-md hover:border-indigo-300">
+                <div className="p-6">
+                  <div className="flex items-center">
+                    <div className="flex-shrink-0">
+                      <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${card.color} text-white shadow-lg`}>
+                        <Icon className="h-6 w-6" />
+                      </div>
+                    </div>
+                    <div className="ml-5 w-0 flex-1 text-left">
+                      <dl>
+                        <dt className="truncate text-xs font-bold text-gray-400 uppercase tracking-wider">{card.name}</dt>
+                        <dd>
+                          <div className="text-2xl font-black text-gray-900">{card.value}</div>
+                        </dd>
+                      </dl>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Quick Actions */}
+      <div className="rounded-xl bg-white p-8 border border-gray-100 shadow-sm text-left">
+        <h2 className="text-lg font-bold text-gray-900 mb-6">Quick Actions</h2>
+        <div className="flex flex-wrap gap-4">
+          <Link
+            href="/generate"
+            className="inline-flex items-center rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Generate New Timetable
+          </Link>
+          <Link
+            href="/manage/faculty"
+            className="inline-flex items-center rounded-lg border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all"
           >
-            Documentation
-          </a>
+            Add Faculty
+          </Link>
+          <Link
+            href="/batches"
+            className="inline-flex items-center rounded-lg border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all"
+          >
+            Manage Batches
+          </Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
